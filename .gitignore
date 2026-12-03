@@ -2,3 +2,6 @@
 **/obj/
 publish/
 .vs/
+**/node_modules/
+frontend/dist/
+aspnet-app/wwwroot/react/
