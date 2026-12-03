@@ -1,4 +1,4 @@
-name: Deploy website to SOMEE
+name: Deploy ASP.NET Core to SOMEE
 
 on:
   push:
@@ -15,20 +15,51 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
 
     steps:
       - name: Lay code tu GitHub
         uses: actions/checkout@v6
 
-      - name: Upload website len SOMEE
+      - name: Cai .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.404'
+
+      - name: Build va publish
+        run: dotnet publish aspnet-app/WebsiteOss.csproj -c Release -r win-x64 --self-contained true -p:AspNetCoreHostingModel=OutOfProcess -o ./publish
+
+      - name: Tam dung ung dung
+        id: offline
+        run: |
+          printf '%s' '<h1>Website dang cap nhat...</h1>' > app_offline.htm
+          curl --fail --silent --show-error --connect-timeout 30 --max-time 120 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --upload-file app_offline.htm \
+            "ftp://$FTP_SERVER/${FTP_SERVER_DIR}app_offline.htm"
+          sleep 10
+
+      - name: Upload ban publish len SOMEE
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
-          local-dir: ./site/
+          local-dir: ./publish/
           protocol: ftp
           port: 21
           dangerous-clean-slate: false
+
+      - name: Khoi dong lai ung dung
+        if: ${{ always() && steps.offline.outcome == 'success' }}
+        run: |
+          curl --fail --silent --show-error --connect-timeout 30 --max-time 120 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --quote "DELE ${FTP_SERVER_DIR}app_offline.htm" \
+            --output /dev/null "ftp://$FTP_SERVER/"
