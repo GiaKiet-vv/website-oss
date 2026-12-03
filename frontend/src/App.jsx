@@ -7,7 +7,7 @@ export default function App() {
   return (
     <main>
       <h1>Website React của Võ Gia Kiệt</h1>
-      <p>Thực hành triển khai tự động — Bài 3.</p>
+      <p>Phiên bản 2: React tự động cập nhật từ GitHub!</p>
 
       <button onClick={() => setDem(giaTri => giaTri + 1)}>
         Bạn đã bấm {dem} lần
