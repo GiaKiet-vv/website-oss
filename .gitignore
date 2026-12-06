@@ -5,3 +5,4 @@ publish/
 **/node_modules/
 frontend/dist/
 aspnet-app/wwwroot/react/
+shopping-app/wwwroot/react/

@@ -1,0 +1,38 @@
+@model IEnumerable<ShoppingWeb.Models.SanPham>
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Danh sách sản phẩm";
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<h1>Danh sách sản phẩm</h1>
+
+<p>Tổng số sản phẩm: @Model.Count()</p>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Mã</th>
+            <th>Tên sản phẩm</th>
+            <th>Giá</th>
+            <th>Danh mục</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Ma</td>
+                <td>@item.Ten</td>
+                <td>
+                    @(item.Gia.HasValue
+                        ? item.Gia.Value.ToString("N0", vi) + " đ"
+                        : "Chưa có giá")
+                </td>
+                <td>@(item.DanhMuc?.Ten ?? "Chưa phân loại")</td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,4 +1,4 @@
-name: Deploy ASP.NET Core va React to SOMEE
+name: Deploy ShoppingWeb va React to SOMEE
 
 on:
   push:
@@ -39,18 +39,57 @@ jobs:
           npm ci
           npm run build -- --base=/react/
 
-      - name: Ghep React vao ASP.NET
+      - name: Ghep React vao ShoppingWeb
         run: |
-          mkdir -p aspnet-app/wwwroot/react
-          cp -R frontend/dist/. aspnet-app/wwwroot/react/
+          mkdir -p shopping-app/wwwroot/react
+          cp -R frontend/dist/. shopping-app/wwwroot/react/
 
       - name: Cai .NET SDK
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.404'
 
-      - name: Build va publish ASP.NET
-        run: dotnet publish aspnet-app/WebsiteOss.csproj -c Release -r win-x64 --self-contained true -p:AspNetCoreHostingModel=OutOfProcess -o ./publish
+      - name: Build va publish ShoppingWeb
+        run: dotnet publish shopping-app/ShoppingWeb.csproj -c Release -r win-x64 --self-contained true -p:AspNetCoreHostingModel=OutOfProcess -o ./publish
+
+      - name: Cau hinh database cho IIS
+        env:
+          SOMEE_SQL_CONNECTION: ${{ secrets.SOMEE_SQL_CONNECTION }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          connection = os.environ.get("SOMEE_SQL_CONNECTION", "")
+          if not connection.strip():
+              raise SystemExit("Chua tao secret SOMEE_SQL_CONNECTION.")
+
+          path = Path("publish/web.config")
+          tree = ET.parse(path)
+          asp = tree.find(".//aspNetCore")
+          if asp is None:
+              raise SystemExit("Khong tim thay aspNetCore trong web.config.")
+
+          envs = asp.find("environmentVariables")
+          if envs is None:
+              envs = ET.SubElement(asp, "environmentVariables")
+
+          values = {
+              "ASPNETCORE_ENVIRONMENT": "Production",
+              "DOTNET_ENVIRONMENT": "Production",
+              "UseSqlServer": "true",
+              "ConnectionStrings__SomeeConnection": connection,
+          }
+
+          for name, value in values.items():
+              node = envs.find(f"environmentVariable[@name='{name}']")
+              if node is None:
+                  node = ET.SubElement(envs, "environmentVariable", name=name)
+              node.set("value", value)
+
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
 
       - name: Tam dung ung dung
         id: offline
